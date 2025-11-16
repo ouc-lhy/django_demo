@@ -1,0 +1,109 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}用户登录 - 用户认证系统{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4 class="card-title mb-0">
+                <i class="fas fa-sign-in-alt me-2"></i>用户登录
+            </h4>
+        </div>
+        <div class="card-body">
+            <form method="post" id="loginForm">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="id_username" class="form-label">用户名或邮箱</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                        <div class="text-danger">
+                            {% for error in form.username.errors %}
+                                <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="id_password" class="form-label">密码</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}
+                        <div class="text-danger">
+                            {% for error in form.password.errors %}
+                                <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- 添加图片验证码 -->
+                <div class="mb-3">
+                    <label for="id_captcha" class="form-label">验证码</label>
+                    <div class="input-group">
+                        {{ form.captcha }}
+                        <span class="input-group-text p-0 border-0 bg-transparent">
+                            <img id="captchaImage" src="" alt="验证码" style="cursor: pointer; height: 38px;"
+                                 title="点击刷新验证码" onclick="refreshCaptcha()">
+                        </span>
+                    </div>
+                    {% if form.captcha.errors %}
+                        <div class="text-danger">
+                            {% for error in form.captcha.errors %}
+                                <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <input type="hidden" name="next" value="{{ request.GET.next }}">
+
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-sign-in-alt me-2"></i>登录
+                </button>
+            </form>
+
+            <div class="text-center mt-4">
+                <div class="border-top pt-3">
+                    <small class="text-muted">
+                        其他登录方式？
+                        <a href="{% url 'login_with_code' %}" class="text-decoration-none">
+                            <i class="fas fa-mobile-alt me-1"></i>验证码登录
+                        </a>
+                    </small>
+                </div>
+            </div>
+
+            <div class="text-center mt-2">
+                <small class="text-muted">
+                    还没有账户？
+                    <a href="{% url 'register' %}" class="text-decoration-none">
+                        <i class="fas fa-user-plus me-1"></i>立即注册
+                    </a>
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function refreshCaptcha() {
+    fetch('{% url "captcha" %}')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('captchaImage').src = data.captcha_image;
+        })
+        .catch(error => {
+            console.error('刷新验证码失败:', error);
+        });
+}
+
+// 页面加载时获取验证码
+document.addEventListener('DOMContentLoaded', function() {
+    refreshCaptcha();
+});
+</script>
+{% endblock %}

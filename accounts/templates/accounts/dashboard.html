@@ -1,0 +1,62 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}仪表盘 - 用户认证系统{% endblock %}
+
+{% block content %}
+<div class="row mt-4">
+    <div class="col-md-8 mx-auto">  <!-- 从 col-md-6 改为 col-md-8，让卡片更宽 -->
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white text-center">
+                <h3 class="card-title mb-0">  <!-- 从 h4 改为 h3，标题更大 -->
+                    <i class="fas fa-tachometer-alt me-2"></i>用户仪表盘
+                </h3>
+            </div>
+            <div class="card-body text-center">
+                <div class="mb-4">
+                    <i class="fas fa-user-circle fa-5x text-primary mb-3"></i>  <!-- 从 fa-4x 改为 fa-5x，图标更大 -->
+                    <h3 class="mb-3">欢迎，{{ user.username }}！</h3>  <!-- 从 h4 改为 h3，欢迎文字更大 -->
+                </div>
+
+                <div class="row text-start mb-4">
+                    <div class="col-12">
+                        <p class="fs-5 mb-3"><strong>用户名:</strong> {{ user.username }}</p>  <!-- 新增用户名行 -->
+                        <p class="fs-5 mb-3"><strong>邮箱:</strong> {{ user.email }}</p>  <!-- 添加 fs-5 类，字体更大 -->
+                        <p class="fs-5 mb-3"><strong>加入时间:</strong> {{ user.date_joined|date:"Y-m-d" }}</p>  <!-- 添加 fs-5 类，字体更大 -->
+                        <p class="fs-5 mb-3"><strong>最后登录:</strong> {{ user.last_login|date:"Y-m-d H:i" }}</p>  <!-- 添加 fs-5 类，字体更大 -->
+                    </div>
+                </div>
+
+                <div class="d-grid">
+                    <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-lg">  <!-- 添加 btn-lg 类，按钮更大 -->
+                        <i class="fas fa-sign-out-alt me-2"></i>退出登录
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+
+<style>
+/* 添加自定义样式进一步增大字体和间距 */
+.card-body {
+    padding: 2rem;  /* 增加内边距 */
+}
+
+.card-title {
+    font-size: 1.5rem;  /* 标题字体更大 */
+}
+
+.fs-5 {
+    font-size: 1.2rem !important;  /* 信息文字更大 */
+}
+
+.btn-lg {
+    font-size: 1.1rem;  /* 按钮文字更大 */
+    padding: 0.75rem 1.5rem;  /* 按钮内边距更大 */
+}
+</style>
+{% endblock %}

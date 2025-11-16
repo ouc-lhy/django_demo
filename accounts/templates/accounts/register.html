@@ -1,0 +1,294 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}用户注册 - 用户认证系统{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h4 class="card-title mb-0">
+                <i class="fas fa-user-plus me-2"></i>用户注册
+            </h4>
+        </div>
+        <div class="card-body">
+            <form method="post" id="registrationForm" novalidate>
+                {% csrf_token %}
+
+                <!-- 用户名 -->
+                <div class="mb-3">
+                    <label for="id_username" class="form-label">
+                        <i class="fas fa-user me-1"></i>用户名
+                    </label>
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                        <div class="text-danger small mt-1">
+                            {% for error in form.username.errors %}
+                                <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- 邮箱和验证码 -->
+                <div class="mb-3">
+                    <label for="id_email" class="form-label">
+                        <i class="fas fa-envelope me-1"></i>邮箱地址
+                    </label>
+                    <div class="input-group">
+                        {{ form.email }}
+                        <button type="submit" name="get_verification_code" class="btn btn-outline-primary"
+                                id="getCodeBtn" {% if verification_sent %}disabled{% endif %}
+                                data-bs-toggle="tooltip" title="点击获取验证码">
+                            <i class="fas fa-sms me-1"></i>
+                            <span id="getCodeText">
+                                {% if verification_sent %}已发送{% else %}获取验证码{% endif %}
+                            </span>
+                        </button>
+                    </div>
+                    {% if form.email.errors %}
+                        <div class="text-danger small mt-1">
+                            {% for error in form.email.errors %}
+                                <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% if verification_sent %}
+                    <div class="countdown mt-2 text-muted small" id="countdown">
+                        <i class="fas fa-clock me-1"></i>
+                        验证码已发送到 <strong class="text-primary">{{ user_email }}</strong>，
+                        <span id="countdownText">60</span>秒后可重新发送
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- 验证码输入区域 - 始终显示 -->
+                <div class="verification-section bg-light rounded p-3 mb-3">
+                    <div class="mb-2">
+                        <label for="id_verification_code" class="form-label">
+                            <i class="fas fa-shield-alt me-1"></i>验证码
+                        </label>
+                        <div class="input-group">
+                            {{ form.verification_code }}
+                            <span class="input-group-text">
+                                <i class="fas fa-key"></i>
+                            </span>
+                        </div>
+                        {% if form.verification_code.errors %}
+                            <div class="text-danger small mt-1">
+                                {% for error in form.verification_code.errors %}
+                                    <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text text-muted small">
+                            <i class="fas fa-info-circle me-1"></i>请输入发送到您邮箱的6位数字验证码
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 密码 -->
+                <div class="mb-3">
+                    <label for="id_password1" class="form-label">
+                        <i class="fas fa-lock me-1"></i>密码
+                    </label>
+                    {{ form.password1 }}
+                    {% if form.password1.errors %}
+                        <div class="text-danger small mt-1">
+                            {% for error in form.password1.errors %}
+                                <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="form-text text-muted small">
+                        <i class="fas fa-lightbulb me-1"></i>{{ form.password1.help_text }}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="id_password2" class="form-label">
+                        <i class="fas fa-lock me-1"></i>确认密码
+                    </label>
+                    {{ form.password2 }}
+                    {% if form.password2.errors %}
+                        <div class="text-danger small mt-1">
+                            {% for error in form.password2.errors %}
+                                <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- 注册按钮 -->
+                <div class="d-grid gap-2 mt-4">
+                    <button type="submit" name="complete_registration" class="btn btn-success btn-lg"
+                            id="completeRegisterBtn" {% if not verification_sent %}disabled{% endif %}>
+                        <i class="fas fa-check-circle me-2"></i>
+                        完成注册
+                    </button>
+                </div>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top">
+                <small class="text-muted">
+                    已有账户？选择登录方式：
+                </small>
+                <div class="mt-2">
+                    <a href="{% url 'login' %}" class="btn btn-outline-primary btn-sm me-2">
+                        <i class="fas fa-lock me-1"></i>密码登录
+                    </a>
+                    <a href="{% url 'login_with_code' %}" class="btn btn-outline-info btn-sm">
+                        <i class="fas fa-mobile-alt me-1"></i>验证码登录
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const getCodeBtn = document.getElementById('getCodeBtn');
+    const getCodeText = document.getElementById('getCodeText');
+    const countdownElement = document.getElementById('countdownText');
+    const completeRegisterBtn = document.getElementById('completeRegisterBtn');
+    const emailInput = document.getElementById('email_input');
+    const usernameInput = document.getElementById('id_username');
+
+    // 初始化工具提示
+    if (typeof bootstrap !== 'undefined') {
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    }
+
+    // 倒计时功能
+    {% if verification_sent and countdown_time > 0 %}
+    let countdown = {{ countdown_time }};
+
+    const countdownInterval = setInterval(function() {
+        countdown--;
+        if (countdownElement) {
+            countdownElement.textContent = countdown;
+        }
+
+        if (countdown <= 0) {
+            clearInterval(countdownInterval);
+            if (getCodeBtn) {
+                getCodeBtn.disabled = false;
+                getCodeText.textContent = '重新发送验证码';
+                getCodeBtn.classList.remove('btn-outline-secondary');
+                getCodeBtn.classList.add('btn-outline-primary');
+            }
+            if (countdownElement) {
+                countdownElement.parentElement.innerHTML =
+                    '<i class="fas fa-check me-1"></i>验证码已发送到 <strong class="text-primary">{{ user_email }}</strong>，可重新发送';
+            }
+        }
+    }, 1000);
+    {% endif %}
+
+    // 启用完成注册按钮
+    {% if verification_sent %}
+    if (completeRegisterBtn) {
+        completeRegisterBtn.disabled = false;
+    }
+    {% endif %}
+
+    // 实时表单验证
+    function validateForm() {
+        const email = emailInput ? emailInput.value.trim() : '';
+        const username = usernameInput ? usernameInput.value.trim() : '';
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        const usernameRegex = /^[a-zA-Z0-9_]+$/;
+
+        let isValid = true;
+
+        // 邮箱验证
+        if (emailInput) {
+            if (email && emailRegex.test(email)) {
+                emailInput.classList.remove('is-invalid');
+                emailInput.classList.add('is-valid');
+            } else if (email) {
+                emailInput.classList.remove('is-valid');
+                emailInput.classList.add('is-invalid');
+                isValid = false;
+            } else {
+                emailInput.classList.remove('is-valid', 'is-invalid');
+            }
+        }
+
+        // 用户名验证
+        if (usernameInput) {
+            if (username && username.length >= 3 && usernameRegex.test(username)) {
+                usernameInput.classList.remove('is-invalid');
+                usernameInput.classList.add('is-valid');
+            } else if (username) {
+                usernameInput.classList.remove('is-valid');
+                usernameInput.classList.add('is-invalid');
+                isValid = false;
+            } else {
+                usernameInput.classList.remove('is-valid', 'is-invalid');
+            }
+        }
+
+        return isValid;
+    }
+
+    // 绑定输入事件
+    if (emailInput) {
+        emailInput.addEventListener('input', validateForm);
+        emailInput.addEventListener('blur', validateForm);
+    }
+
+    if (usernameInput) {
+        usernameInput.addEventListener('input', validateForm);
+        usernameInput.addEventListener('blur', validateForm);
+    }
+
+    // 获取验证码按钮点击验证
+    if (getCodeBtn) {
+        getCodeBtn.addEventListener('click', function(e) {
+            if (!validateForm()) {
+                e.preventDefault();
+                // 滚动到第一个错误处
+                const firstInvalid = document.querySelector('.is-invalid');
+                if (firstInvalid) {
+                    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        });
+    }
+});
+</script>
+
+<style>
+.is-valid {
+    border-color: #198754 !important;
+}
+
+.is-invalid {
+    border-color: #dc3545 !important;
+}
+
+.btn:disabled {
+    cursor: not-allowed;
+}
+
+.card {
+    border: none;
+    border-radius: 15px;
+}
+
+.card-header {
+    border-radius: 15px 15px 0 0 !important;
+}
+
+.verification-section {
+    border-left: 4px solid #0d6efd;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+}
+</style>
+{% endblock %}
